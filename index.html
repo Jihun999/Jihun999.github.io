@@ -1229,7 +1229,20 @@
 
     footer p { margin: 0; }
 
-    .visitor-map { max-width: 220px; opacity: .9; }
+    .visitor-map { width: 260px; max-width: 100%; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--surface); }
+
+    /* The widget's +/- controls are painted into its background map image and do nothing;
+       cover that corner with the map's own background colour. */
+    #visitor-map .mapmyvisitors-map::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 26px;
+      height: 42px;
+      background: var(--surface);
+      pointer-events: none;
+    }
 
     /* ---------- Lightbox ---------- */
     dialog.lightbox {
@@ -1903,10 +1916,42 @@
         <p>© Jihun Park · Last updated Nov 2026</p>
         <p class="mono" style="margin-top:4px">E3-319, DGIST, Daegu, Korea</p>
       </div>
-      <div class="visitor-map">
-        <script type="text/javascript" id="mapmyvisitors"
-          src="https://mapmyvisitors.com/map.js?cl=080808&amp;w=220&amp;t=n&amp;d=JTWGIbr4w2KI_Rox4O9QFlH-N4Fb-Upd8HOnAhShs7Y&amp;co=ffffff&amp;cmo=7eaaff&amp;cmn=2a52c9&amp;ct=808080"></script>
-      </div>
+      <div class="visitor-map" id="visitor-map" aria-label="Visitor map"></div>
+      <script>
+        /* Visitor map (mapmyvisitors). Its colours are baked into the map it draws,
+           so load it with the palette of the current theme and redraw on a theme change. */
+        (function () {
+          var KEY = 'JTWGIbr4w2KI_Rox4O9QFlH-N4Fb-Upd8HOnAhShs7Y';
+          var PALETTE = {
+            light: { co: 'ffffff', cl: 'dce2ec', cmo: '7eaaff', cmn: '2a52c9', ct: '667086' },
+            dark:  { co: '111827', cl: '2a3547', cmo: '4a6fbf', cmn: '7eaaff', ct: '8591a5' }
+          };
+          var box = document.getElementById('visitor-map');
+          var current = null;
+          function theme() {
+            var t = document.documentElement.getAttribute('data-theme');
+            if (t === 'dark' || t === 'light') return t;
+            return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          function load() {
+            var th = theme();
+            if (th === current) return;
+            current = th;
+            var c = PALETTE[th];
+            box.innerHTML = '';
+            var s = document.createElement('script');
+            s.type = 'text/javascript';
+            s.id = 'mapmyvisitors';
+            s.src = 'https://mapmyvisitors.com/map.js?d=' + KEY + '&w=a&co=' + c.co + '&cl=' + c.cl +
+              '&cmo=' + c.cmo + '&cmn=' + c.cmn + '&ct=' + c.ct;
+            box.appendChild(s);
+          }
+          load();
+          var toggle = document.getElementById('theme-toggle');
+          if (toggle) toggle.addEventListener('click', function () { setTimeout(load, 0); });
+          window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', load);
+        })();
+      </script>
     </div>
   </footer>
 
